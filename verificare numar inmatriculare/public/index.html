@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Plate Checker PRO</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#0f172a;
+color:white;
+text-align:center;
+}
+
+.box{
+
+background:#1e293b;
+padding:20px;
+margin:20px auto;
+width:400px;
+border-radius:10px;
+
+}
+
+input,button{
+
+padding:10px;
+margin:5px;
+border-radius:5px;
+border:none;
+
+}
+
+button{
+
+background:#22c55e;
+color:white;
+cursor:pointer;
+
+}
+
+.progress{
+
+background:#334155;
+height:20px;
+border-radius:10px;
+overflow:hidden;
+
+}
+
+.bar{
+
+background:#22c55e;
+height:100%;
+width:0%;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="box">
+
+<h2>Plate Checker PRO</h2>
+
+<div id="login">
+
+<input id="password"
+type="password"
+placeholder="password">
+
+<button onclick="login()">
+LOGIN
+</button>
+
+</div>
+
+<div id="app"
+style="display:none">
+
+<input id="county"
+value="CT">
+
+<input id="pattern"
+value="xxxELN">
+
+<button onclick="start()">
+START
+</button>
+
+<button onclick="exportExcel()">
+EXPORT
+</button>
+
+<div class="progress">
+<div id="bar"
+class="bar">
+</div>
+</div>
+
+<div id="status"></div>
+
+</div>
+
+</div>
+
+<script>
+
+let PASSWORD="";
+
+async function login(){
+
+PASSWORD=
+document.getElementById(
+"password").value;
+
+const res=
+await fetch("/login",{
+
+method:"POST",
+
+headers:{
+"Content-Type":
+"application/json"
+},
+
+body:JSON.stringify({
+password:PASSWORD
+})
+
+});
+
+const data=
+await res.json();
+
+if(data.success){
+
+document.getElementById(
+"login").style.display="none";
+
+document.getElementById(
+"app").style.display="block";
+
+}
+
+}
+
+// start checking
+async function start(){
+
+await fetch("/start",{
+
+method:"POST",
+
+headers:{
+"Content-Type":
+"application/json",
+"Authorization":
+PASSWORD
+},
+
+body:JSON.stringify({
+
+county:
+document.getElementById(
+"county").value,
+
+pattern:
+document.getElementById(
+"pattern").value
+
+})
+
+});
+
+update();
+
+}
+
+// progress update
+async function update(){
+
+const res=
+await fetch("/progress",{
+
+headers:{
+"Authorization":
+PASSWORD
+}
+
+});
+
+const data=
+await res.json();
+
+let percent=
+(data.current/data.total)*100;
+
+document.getElementById(
+"bar").style.width=
+percent+"%";
+
+let html="";
+
+data.results.slice(-20)
+.forEach(r=>{
+
+html+=`
+<div>
+${r.plate}
+${r.available
+?"✅":"❌"}
+</div>`;
+
+});
+
+document.getElementById(
+"status").innerHTML=
+html;
+
+if(data.current<data.total)
+setTimeout(update,500);
+
+}
+
+// export
+async function exportExcel(){
+
+const res=
+await fetch("/export",{
+
+method:"POST",
+
+headers:{
+"Authorization":
+PASSWORD
+}
+
+});
+
+const blob=
+await res.blob();
+
+const url=
+window.URL
+.createObjectURL(blob);
+
+const a=
+document.createElement("a");
+
+a.href=url;
+
+a.download="plates.xlsx";
+
+a.click();
+
+}
+
+</script>
+
+</body>
+
+</html>
